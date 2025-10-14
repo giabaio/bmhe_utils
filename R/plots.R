@@ -418,7 +418,7 @@ acfplot=function(x,col="black",parameter=NULL,add_deviance=TRUE,...) {
     }
     p=tab |>
       ggplot(aes(lag,acf))+geom_hline(aes(yintercept = 0)) +
-      geom_segment(mapping = aes(xend = lag, yend = 0),linewidth=1,col=col) +
+      geom_segment(mapping = aes(xend = lag, yend = 0),size=1,col=col) +
       geom_hline(aes(
         yintercept=qnorm((1 + (1 - 0.05))/2)/sqrt(n.used)
       ), linetype = 2, color = 'blue') +
@@ -434,7 +434,7 @@ acfplot=function(x,col="black",parameter=NULL,add_deviance=TRUE,...) {
     ac=acf(x,plot=F)
     p=tibble(x=ac$lag,y=ac$acf) |>
       ggplot(aes(x,y))+geom_hline(aes(yintercept = 0)) +
-      geom_segment(mapping = aes(xend = x, yend = 0),linewidth=1,col=col) + theme_bw() +
+      geom_segment(mapping = aes(xend = x, yend = 0),size=1,col=col) + theme_bw() +
       geom_hline(aes(
         yintercept=qnorm((1 + (1 - 0.05))/2)/sqrt(ac$n.used)
       ), linetype = 2, color = 'blue') +
