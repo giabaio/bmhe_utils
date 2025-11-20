@@ -162,7 +162,7 @@ diagplot=function(x,what="Rhat",label=FALSE,...) {
     pl=x$summary %>% as_tibble() %>% ggplot(aes(1:nrow(.),!!sym(what))) +
       geom_point(color="red",size=2) +
       geom_hline(
-        yintercept=ifelse(what=="Rhat",1.1,x$n.sims),linetype="dashed",size=.5
+        yintercept=ifelse(what=="Rhat",1.1,x$n.sims),linetype="dashed",linewidth=.5
       ) +
       theme_bw() +
       labs(
@@ -295,7 +295,7 @@ betaplot=function(a_max=30,b_max=30,step=.01) {
           "\n95% interval=[",format(intbeta(a,b)[1],digits=3,nsmall=3)," - ",format(intbeta(a,b)[2],digits=3,nsmall=3),"]"
         ),
         vjust=1.5,hjust=0,size=3
-      )+geom_segment(aes(x=intbeta(a,b)[1],xend=intbeta(a,b)[2],y=0,yend=0),size=1.5),
+      )+geom_segment(aes(x=intbeta(a,b)[1],xend=intbeta(a,b)[2],y=0,yend=0),linewidth=1.5),
     # Customise the values for the parameters
     a=manipulate::slider(0,a_max,step=step,label="Value for a",initial=0.01),
     b=manipulate::slider(0,b_max,step=step,label="Value for b",initial=0.01)
@@ -353,7 +353,7 @@ gammaplot=function(shape_max=30,rate_max=30,step=.01) {
           "\n95% interval=[",format(intgamma(shape,rate)[1],digits=3,nsmall=3)," - ",format(intgamma(shape,rate)[2],digits=3,nsmall=3),"]"
         ),
         vjust=1.5,hjust=0,size=3
-      )+geom_segment(aes(x=intgamma(shape,rate)[1],xend=intgamma(shape,rate)[2],y=0,yend=0),size=1.5),
+      )+geom_segment(aes(x=intgamma(shape,rate)[1],xend=intgamma(shape,rate)[2],y=0,yend=0),linewidth=1.5),
     # Customise the values for the parameters
     shape=manipulate::slider(0,shape_max,step=step,label="Value for a",initial=0.01),
     rate=manipulate::slider(0,rate_max,step=step,label="Value for b",initial=0.01)
@@ -418,7 +418,7 @@ acfplot=function(x,col="black",parameter=NULL,add_deviance=TRUE,...) {
     }
     p=tab |>
       ggplot(aes(lag,acf))+geom_hline(aes(yintercept = 0)) +
-      geom_segment(mapping = aes(xend = lag, yend = 0),size=1,col=col) +
+      geom_segment(mapping = aes(xend = lag, yend = 0),linewidth=1,col=col) +
       geom_hline(aes(
         yintercept=qnorm((1 + (1 - 0.05))/2)/sqrt(n.used)
       ), linetype = 2, color = 'blue') +
@@ -434,7 +434,7 @@ acfplot=function(x,col="black",parameter=NULL,add_deviance=TRUE,...) {
     ac=acf(x,plot=F)
     p=tibble(x=ac$lag,y=ac$acf) |>
       ggplot(aes(x,y))+geom_hline(aes(yintercept = 0)) +
-      geom_segment(mapping = aes(xend = x, yend = 0),size=1,col=col) + theme_bw() +
+      geom_segment(mapping = aes(xend = x, yend = 0),linewidth=1,col=col) + theme_bw() +
       geom_hline(aes(
         yintercept=qnorm((1 + (1 - 0.05))/2)/sqrt(ac$n.used)
       ), linetype = 2, color = 'blue') +
