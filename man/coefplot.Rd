@@ -4,7 +4,16 @@
 \alias{coefplot}
 \title{Coefplot for the parameters in the model}
 \usage{
-coefplot(x, low = 0.025, upp = 0.975, parameter = NULL, ...)
+coefplot(
+  x,
+  low = 0.025,
+  upp = 0.975,
+  parameter = NULL,
+  title = "Coefplot",
+  dodge = NULL,
+  xintercept = 0,
+  ...
+)
 }
 \arguments{
 \item{x}{an object of class `bugs', see \code{BUGS}, or of class
@@ -17,6 +26,14 @@ coefplot(x, low = 0.025, upp = 0.975, parameter = NULL, ...)
 \item{parameter}{a vector of strings with the names of the parameters to be
 included. Defaults to all those in the original model, but can be a
 vector eg \code{c("par1","par2")}}
+
+\item{title}{character. Plot title. Default \code{"Coefplot"}}
+
+\item{dodge}{numeric or \code{NULL}. Width for \code{position_dodge} applied
+to both points and intervals. Use \code{NULL} for no dodging. Default \code{NULL}}
+
+\item{xintercept}{numeric or \code{NULL}. Position of the vertical reference
+line. Set to \code{NULL} to suppress it entirely. Default \code{0}}
 
 \item{...}{Additional options}
 }

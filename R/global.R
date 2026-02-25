@@ -19,7 +19,9 @@ utils::globalVariables(c(
   "variable",
   "value",
   "iteration",
-  "chain"
+  "chain",
+  "low",
+  "upp"
 )
 )
 

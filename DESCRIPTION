@@ -1,7 +1,7 @@
 Package: bmhe
 Type: Package
 Title: This Package Creates a Set of Functions Useful for Bayesian modelling
-Version: 0.1.0
+Version: 0.2.0
 Author: Gianluca Baio
 Authors@R: c(
     person("Gianluca", "Baio", , "g.baio@ucl.ac.uk", role = c("aut", "cre"),
@@ -12,7 +12,8 @@ Description: A set of utility functions that can be used to post-process BUGS
 Depends: 
    ggplot2, 
    dplyr, 
-   BCEA
+   BCEA,
+   R (>= 4.1.0)
 Suggests: 
    R2OpenBUGS,
    R2jags,

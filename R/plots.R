@@ -184,6 +184,156 @@ diagplot=function(x,what="Rhat",label=FALSE,...) {
   pl
 }
 
+#' Prepare data for a coefficient plot
+#'
+#' Extracts posterior summaries from an MCMC model object or normalises a
+#' pre-computed data frame into the standard schema expected by
+#' \code{make_coefplot}.
+#'
+#' @param x Either an \code{rjags} or \code{R2jags}/\code{R2OpenBUGS} model
+#'   object, or a data frame with at least columns \code{mean}, \code{low} and
+#'   \code{upp} (or the quantile-named equivalents, e.g. \code{"2.5\%"} and
+#'   \code{"97.5\%"}).
+#' @param low Numeric. Lower tail probability for the interval. Default
+#'   \code{0.025}.
+#' @param upp Numeric. Upper tail probability for the interval. Default
+#'   \code{0.975}.
+#' @param parameter Character string or vector. If supplied, only parameters
+#'   whose names contain this string are retained (passed to
+#'   \code{dplyr::contains}). Ignored when \code{x} is a data frame.
+#'
+#' @return A tibble with columns \code{Parameter} (factor, ordered for
+#'   top-to-bottom display), \code{mean}, \code{sd}, \code{low} and \code{upp}.
+#'
+#' @examples
+#' \dontrun{
+#'   # For a R2jags or R2OpenBUGS object, m
+#'   d = make_coefdata(m)
+#'   d = make_coefdata(m, low=0.05, upp=0.95, parameter="beta")
+#'   # Or for a general dataframe, with at least columns 'mean', 'low' and 'upp'
+#'   d = make_coefdata(my_df)
+#' }
+#'
+#' @importFrom dplyr select mutate contains any_of rename everything
+#' @importFrom tibble as_tibble
+#'
+#' @export
+make_coefdata=function(x, low = .025, upp = .975, parameter = NULL) {
+
+  # Branch 1: rjags / R2jags / R2OpenBUGS object
+  if (inherits(x, "rjags") || (is.list(x) && !is.null(x$BUGSoutput))) {
+    if (inherits(x, "rjags")) x <- x$BUGSoutput
+
+    mat=x$sims.matrix %>% as_tibble() %>%
+      { if (any(grepl("deviance", names(x$sims.list)))) select(., -deviance) else . } %>%
+      { if (!is.null(parameter)) select(., contains(parameter)) else . }
+
+    out=mat %>%
+      apply(2, function(col) c(
+        mean     = mean(col, na.rm = TRUE),
+        sd       = sd(col, na.rm = TRUE),
+        low      = quantile(col, low,  na.rm = TRUE),
+        upp      = quantile(col, upp,  na.rm = TRUE)
+      )) %>%
+      t() %>%
+      as_tibble(.name_repair = ~ c("mean", "sd", "low", "upp")) %>%
+      mutate(Parameter = colnames(mat))
+
+    # Branch 2: already a data frame / tibble with at least mean, low, upp
+  } else if (is.data.frame(x)) {
+
+    # Accept either literal column names "low"/"upp" or numeric probability
+    # columns named e.g. "2.5%" / "97.5%" (what quantile() produces)
+    pct_low=paste0(low * 100, "%")
+    pct_upp=paste0(upp * 100, "%")
+
+    if (all(c("mean", "low", "upp") %in% names(x))) {
+      out <- x %>% select(any_of(c("Parameter", "mean", "sd", "low", "upp")))
+    } else if (all(c("mean", pct_low, pct_upp) %in% names(x))) {
+      out=x %>%
+        rename(low = all_of(pct_low), upp = all_of(pct_upp)) %>%
+        select(any_of(c("Parameter", "mean", "sd", "low", "upp")))
+    } else {
+      stop(
+        "Data frame must contain columns 'mean', 'low', 'upp'  ",
+        "or 'mean', '", pct_low, "', '", pct_upp, "'."
+      )
+    }
+
+    if (!"Parameter" %in% names(out)) {
+      out=out %>% mutate(Parameter = as.character(row_number()))
+    }
+
+  } else {
+    stop("x must be an rjags/R2jags/R2OpenBUGS object or a data frame.")
+  }
+
+  out %>%
+    mutate(Parameter = factor(Parameter, levels = rev(unique(Parameter)))) %>%
+    select(Parameter, everything())
+}
+
+
+#' Plot a coefficient plot from a standardised data frame
+#'
+#' Takes the output of \code{make_coefdata} (or any data frame with the same
+#' schema) and returns a \code{ggplot} object showing point estimates and
+#' interval estimates for each parameter. Because the function returns a
+#' \code{ggplot} object, additional layers (including extra \code{aes()}
+#' mappings) can be added with \code{+} in the usual way.
+#'
+#' @param data A data frame or tibble with at least columns \code{Parameter},
+#'   \code{mean}, \code{low} and \code{upp}, as produced by
+#'   \code{make_coefdata}.
+#' @param title Character. Plot title. Default \code{"Coefplot"}.
+#' @param dodge Numeric or \code{NULL}. Width passed to
+#'   \code{ggplot2::position_dodge} and applied to both \code{geom_point} and
+#'   \code{geom_linerange}. Use \code{NULL} for no dodging. Default
+#'   \code{0.3}.
+#' @param xintercept Numeric or \code{NULL}. Position of a vertical reference
+#'   line drawn with a dashed linetype. Set to \code{NULL} to suppress the
+#'   line entirely. Default \code{0}.
+#' @param ... Additional arguments passed to both \code{geom_point} and
+#'   \code{geom_linerange}, e.g. \code{linewidth}, \code{alpha} or a fixed
+#'   \code{colour}. Note that variable-mapped aesthetics (e.g.
+#'   \code{colour=group}) cannot be passed through \code{...}; add them as a
+#'   layer after the call instead: \code{make_coefplot(d) + aes(colour=group)}.
+#'
+#' @return A \code{ggplot} object.
+#'
+#' @examples
+#' \dontrun{
+#'   # Basic usage for a R2jags or R2OpenBUGS object, m
+#'   make_coefdata(m) |> make_coefplot()
+#'
+#'   # Suppress reference line, widen intervals
+#'   make_coefdata(m) |> make_coefplot(xintercept=NULL,linewidth=1.2)
+#'
+#'   # Add a group colour mapping after the fact
+#'   make_coefdata(m) |>
+#'     mutate(group=c("a","a","b","b")) |>
+#'     make_coefplot(dodge=0.3,title="My title") +
+#'     aes(colour=group) +
+#'     scale_colour_brewer(palette="Set1")
+#' }
+#'
+#' @importFrom ggplot2 ggplot aes geom_linerange geom_point geom_vline
+#'   theme_bw labs position_dodge position_identity
+#'
+#' @export
+make_coefplot=function(data, title="Coefplot", dodge=0, xintercept=0, ...) {
+
+  pos=if(dodge > 0) {position_dodge(dodge)} else {position_identity()}
+
+  ggplot(data, aes(x=mean, y=Parameter)) +
+    geom_linerange(aes(xmin=low, xmax=upp), position=pos, ...) +
+    geom_point(position=pos, ...) +
+    { if (!is.null(xintercept)) geom_vline(xintercept=xintercept, linetype="dashed") else NULL } +
+    theme_bw() +
+    labs(x="Interval estimate", y="Parameter", title=title)
+}
+
+
 #' Coefplot for the parameters in the model
 #'
 #' Creates a plot showing the mean and an interval estimate for the posterior
@@ -196,6 +346,11 @@ diagplot=function(x,what="Rhat",label=FALSE,...) {
 #' @param parameter a vector of strings with the names of the parameters to be
 #' included. Defaults to all those in the original model, but can be a
 #' vector eg \code{c("par1","par2")}
+#' @param title character. Plot title. Default \code{"Coefplot"}
+#' @param dodge numeric or \code{NULL}. Width for \code{position_dodge} applied
+#' to both points and intervals. Use \code{NULL} for no dodging. Default \code{NULL}
+#' @param xintercept numeric or \code{NULL}. Position of the vertical reference
+#' line. Set to \code{NULL} to suppress it entirely. Default \code{0}
 #' @param ...  Additional options
 #' @author Gianluca Baio
 #' @seealso \code{BUGS}, \code{JAGS}
@@ -206,43 +361,11 @@ diagplot=function(x,what="Rhat",label=FALSE,...) {
 #' }
 #' @export coefplot
 #'
-coefplot=function(x,low=.025,upp=.975,parameter=NULL,...) {
-
-  required_packages=c("dplyr","ggplot2")
-  for (pkg in required_packages) {
-    if (!requireNamespace(pkg, quietly = TRUE)) {
-      stop("`", pkg, "` is required: install.packages('", pkg, "')")
-    }
-    if (requireNamespace(pkg, quietly = TRUE)) {
-      if (!is.element(pkg, (.packages()))) {
-        suppressMessages(suppressWarnings(attachNamespace(pkg)))
-      }
-    }
-  }
-  # If the object is in the class JAGS,then selects the relevant list
-  if(any(grepl("rjags",class(x)))) {x=x$BUGSoutput}
-  #
-  xmin=sym(paste0(low*100,"%"))
-  xmax=sym(paste0(upp*100,"%"))
-  toplot=x$sims.matrix %>% as_tibble() %>%
-    { if(grepl("deviance",x$sims.list %>% names()) %>% any()) select(.,-deviance) else . } %>%
-    { if(!is.null(parameter)) select(.,contains(parameter)) else . } %>%
-    apply(2,function(x) c(mean(x,na.rm=T),sd(x,na.rm=T),quantile(x,low,na.rm=T),quantile(x,upp,na.rm=T))) %>%
-    t() %>% as_tibble(.name_repair=~c("mean","sd",paste0(low*100,"%"),paste0(upp*100,"%"))) %>%
-    mutate(
-      Parameter=x$sims.matrix %>% as_tibble() %>%
-        { if(grepl("deviance",x$sims.list %>% names()) %>% any()) select(.,-deviance) else . } %>%
-        { if(!is.null(parameter)) select(.,contains(parameter)) else . } %>%
-        colnames()
-    ) %>%
-    select(Parameter,everything()) |> mutate(num=row_number())
-  # This ensures the correct ordering of variables
-  toplot |> ggplot(aes(mean,num)) +
-    geom_linerange(aes(xmin=!!xmin,xmax=!!xmax),position=position_dodge(.3)) +
-    geom_point(position = position_dodge(0.3)) + theme_bw() + geom_vline(xintercept=0,linetype="dashed") +
-    labs(x="Interval estimate",title="Coefplot",y="Parameter") +
-    scale_y_continuous(breaks=1:nrow(toplot),labels=toplot$Parameter)
+coefplot=function(x,low=.025,upp=.975,parameter=NULL,title="Coefplot",dodge=NULL,xintercept=0,...) {
+  make_coefdata(x,low=low,upp=upp,parameter=parameter) |>
+    make_coefplot(title=title,...)
 }
+
 
 #' Trial-and-error Beta plot
 #'
