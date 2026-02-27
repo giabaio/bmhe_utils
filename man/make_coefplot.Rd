@@ -4,23 +4,45 @@
 \alias{make_coefplot}
 \title{Plot a coefficient plot from a standardised data frame}
 \usage{
-make_coefplot(data, title = "Coefplot", dodge = 0, xintercept = 0, ...)
+make_coefplot(
+  data,
+  title = "Coefplot",
+  dodge = 0.3,
+  xintercept = 0,
+  mean = mean,
+  low = low,
+  upp = upp,
+  parameter = Parameter,
+  ...
+)
 }
 \arguments{
-\item{data}{A data frame or tibble with at least columns \code{Parameter},
-\code{mean}, \code{low} and \code{upp}, as produced by
-\code{make_coefdata}.}
+\item{data}{A data frame or tibble with at least columns for the parameter
+names, posterior means, and lower and upper interval limits, as produced
+by \code{make_coefdata}. It can also be a general dataframe or tibble and
+the naming of the variables can be passed on as argument.}
 
 \item{title}{Character. Plot title. Default \code{"Coefplot"}.}
 
 \item{dodge}{Numeric or \code{NULL}. Width passed to
 \code{ggplot2::position_dodge} and applied to both \code{geom_point} and
-\code{geom_linerange}. Use \code{NULL} for no dodging. Default
-\code{0.3}.}
+\code{geom_linerange}. Use \code{NULL} for no dodging. Default \code{0.3}.}
 
 \item{xintercept}{Numeric or \code{NULL}. Position of a vertical reference
 line drawn with a dashed linetype. Set to \code{NULL} to suppress the
 line entirely. Default \code{0}.}
+
+\item{mean}{Unquoted column name for the posterior means. Default
+\code{mean}.}
+
+\item{low}{Unquoted column name for the lower interval limit. Default
+\code{low}.}
+
+\item{upp}{Unquoted column name for the upper interval limit. Default
+\code{upp}.}
+
+\item{parameter}{Unquoted column name for the parameter names. Default
+\code{Parameter}.}
 
 \item{...}{Additional arguments passed to both \code{geom_point} and
 \code{geom_linerange}, e.g. \code{linewidth}, \code{alpha} or a fixed
@@ -43,13 +65,17 @@ mappings) can be added with \code{+} in the usual way.
   # Basic usage for a R2jags or R2OpenBUGS object, m
   make_coefdata(m) |> make_coefplot()
 
-  # Suppress reference line, widen intervals
-  make_coefdata(m) |> make_coefplot(xintercept=NULL,linewidth=1.2)
+  # Suppress reference line and widen intervals
+  make_coefdata(m) |> make_coefplot(xintercept=NULL, linewidth=1.2)
+
+  # Non-standard column names, e.g. from bmhe::stats()
+  rnorm(10000,2,5) |> bmhe::stats(out="tibble") |>
+    make_coefplot(title="Test", low=`2.5\%`, upp=`97.5\%`)
 
   # Add a group colour mapping after the fact
   make_coefdata(m) |>
     mutate(group=c("a","a","b","b")) |>
-    make_coefplot(dodge=0.3,title="My title") +
+    make_coefplot(dodge=0.3, title="My title") +
     aes(colour=group) +
     scale_colour_brewer(palette="Set1")
 }

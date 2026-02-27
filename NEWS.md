@@ -3,6 +3,8 @@
 ## Feb 2026
 * Increase version.
 
+* Refactors DESCRIPTION and NAMESPACE.
+
 * Separates out the data preparation and the actual plotting for `coefplot`. This means that the actual plotting function can be applied to different datasets, including as created by the `R2jags`/`R2OpenBUGS` models, but also simple dataframes (with at least the mean and low/upp extremes of the interval estimates).
 
 # bmhe 0.1.0
