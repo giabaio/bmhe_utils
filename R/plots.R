@@ -269,39 +269,15 @@ make_coefdata=function(x, low=.025, upp=.975, parameter=NULL) {
 #' \code{ggplot} object, additional layers (including extra \code{aes()}
 #' mappings) can be added with \code{+} in the usual way.
 #'
-#' @param data A data frame or tibble with at least columns for the parameter
-#'   names, posterior means and lower and upper interval limits, as produced
-#'   by \code{make_coefdata}.
-#' @param title Character. Plot title. Default \code{"Coefplot"}.
-#' @param dodge Numeric or \code{NULL}. Width passed to
-#'   \code{ggplot2::position_dodge} and applied to both \code{geom_point} and
-#'   \code{geom_linerange}. Use \code{NULL} for no dodging. Default \code{0.3}.
-#' @param xintercept Numeric or \code{NULL}. Position of a vertical reference
-#'   line drawn with a dashed linetype. Set to \code{NULL} to suppress the
-#'   line entirely. Default \code{0}.
-#' @param mean Unquoted column name for the posterior means. Default
-#'   \code{mean}.
-#' @param low Unquoted column name for the lower interval limit. Default
-#'   \code{low}.
-#' @param upp Unquoted column name for the upper interval limit. Default
-#'   \code{upp}.
-#' @param parameter Unquoted column name for the parameter names. Default
-#'   \code{Parameter}.
-#' @param ... Additional arguments passed to both \code{geom_point} and
-#'   \code{geom_linerange}, e.g. \code{linewidth}, \code{alpha} or a fixed
-#'   \code{colour}. Note that variable-mapped aesthetics (e.g.
-#'   \code{colour=group}) cannot be passed through \code{...}; add them as a
-#'   layer after the call instead: \code{make_coefplot(d) + aes(colour=group)}.
-#'
-#' @return A \code{ggplot} object.
-#'
+#' @noRd
 #' @importFrom ggplot2 ggplot aes geom_linerange geom_point geom_vline
 #'   theme_bw labs position_dodge position_identity
 #' @importFrom rlang ensym
-#'
-#' @noRd
 make_coefplot=function(data, title="Coefplot", dodge=0.3, xintercept=0,
-                       mean=mean, low=low, upp=upp, parameter=Parameter, ...) {
+                       mean=mean, low=low, upp=upp, parameter=Parameter,
+                       point_size=NULL, point_shape=NULL,
+                       line_width=NULL,
+                       colour=NULL, alpha=NULL) {
 
   mean=rlang::ensym(mean)
   low=rlang::ensym(low)
@@ -310,9 +286,12 @@ make_coefplot=function(data, title="Coefplot", dodge=0.3, xintercept=0,
 
   pos=if (!is.null(dodge)) position_dodge(dodge) else position_identity()
 
+  point_args=Filter(Negate(is.null), list(position=pos, size=point_size, shape=point_shape, colour=colour, alpha=alpha))
+  line_args=Filter(Negate(is.null), list(position=pos, linewidth=line_width, colour=colour, alpha=alpha))
+
   ggplot(data, aes(x=!!mean, y=!!parameter)) +
-    geom_linerange(aes(xmin=!!low, xmax=!!upp), position=pos, ...) +
-    geom_point(position=pos, ...) +
+    do.call(geom_linerange, c(list(aes(xmin=!!low, xmax=!!upp)), line_args)) +
+    do.call(geom_point, c(list(), point_args)) +
     { if (!is.null(xintercept)) geom_vline(xintercept=xintercept, linetype="dashed") else NULL } +
     theme_bw() +
     labs(x="Interval estimate", y="Parameter", title=title)
@@ -347,8 +326,19 @@ make_coefplot=function(data, title="Coefplot", dodge=0.3, xintercept=0,
 #'   Only used when \code{x} is a data frame. Default \code{upp}.
 #' @param y unquoted column name for the parameter names in \code{x}. Only
 #'   used when \code{x} is a data frame. Default \code{Parameter}.
-#' @param ... Additional options passed to \code{geom_point} and
-#'   \code{geom_linerange}.
+#' @param point_size numeric or \code{NULL}. Size of the points. Default
+#'   \code{NULL} uses the ggplot2 default.
+#' @param point_shape numeric or \code{NULL}. Shape of the points, using
+#'   standard ggplot2 shape codes. Default \code{NULL} uses the ggplot2
+#'   default.
+#' @param line_width numeric or \code{NULL}. Width of the interval lines.
+#'   Default \code{NULL} uses the ggplot2 default.
+#' @param colour character or \code{NULL}. Fixed colour applied to both points
+#'   and lines. For variable-mapped colours add an \code{aes(colour=...)} layer
+#'   after the call. Default \code{NULL} uses the ggplot2 default.
+#' @param alpha numeric or \code{NULL}. Transparency applied to both points and
+#'   lines, between 0 (invisible) and 1 (opaque). Default \code{NULL} uses the
+#'   ggplot2 default.
 #' @author Gianluca Baio
 #' @seealso \code{BUGS}, \code{JAGS}
 #' @keywords Coefficient plots
@@ -357,10 +347,17 @@ make_coefplot=function(data, title="Coefplot", dodge=0.3, xintercept=0,
 #'   # Standard usage with a R2jags or R2OpenBUGS object
 #'   coefplot(m)
 #'   coefplot(m, low=0.05, upp=0.95, parameter="beta")
+#'   # Combines R2jags/R2OpenBUGS objects and plots them stacked
+#'   coefplot(m)$data |> mutate(model="First") |>
+#'     bind_rows(coefplot(m)$data |> mutate(model="Second")) |>
+#'     coefplot() + aes(color=model)
 #'
 #'   # With a tibble with non-standard column names
 #'   rnorm(10000,2,5) |> bmhe::stats(out="tibble") |>
 #'     coefplot(xmin=`2.5%`, xmax=`97.5%`)
+#'
+#'   # Customise appearance
+#'   coefplot(m, point_size=3, line_width=1.2, colour="steelblue", alpha=0.7)
 #'
 #'   # Add extra ggplot layers
 #'   rnorm(10000,2,5) |> bmhe::stats(out="tibble") |>
@@ -369,16 +366,23 @@ make_coefplot=function(data, title="Coefplot", dodge=0.3, xintercept=0,
 #' }
 #' @export coefplot
 coefplot=function(x, low=.025, upp=.975, parameter=NULL, title="Coefplot", dodge=0.3,
-                  xintercept=0, xmin=low, xmax=upp, y=Parameter, ...) {
+                  xintercept=0, xmin=low, xmax=upp, y=Parameter,
+                  point_size=NULL, point_shape=NULL, line_width=NULL,
+                  colour=NULL, alpha=NULL) {
 
   if (inherits(x, c("rjags", "bugs"))) {
     make_coefdata(x, low=low, upp=upp, parameter=parameter) |>
-      make_coefplot(title=title, dodge=dodge, xintercept=xintercept, ...)
+      make_coefplot(title=title, dodge=dodge, xintercept=xintercept,
+                    point_size=point_size, point_shape=point_shape,
+                    line_width=line_width, colour=colour, alpha=alpha)
   } else {
     make_coefplot(x, title=title, dodge=dodge, xintercept=xintercept,
-                  mean=mean, low={{xmin}}, upp={{xmax}}, parameter={{y}}, ...)
+                  mean=mean, low={{xmin}}, upp={{xmax}}, parameter={{y}},
+                  point_size=point_size, point_shape=point_shape,
+                  line_width=line_width, colour=colour, alpha=alpha)
   }
 }
+
 
 #' Trial-and-error Beta plot
 #'

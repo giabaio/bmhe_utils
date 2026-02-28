@@ -15,7 +15,11 @@ coefplot(
   xmin = low,
   xmax = upp,
   y = Parameter,
-  ...
+  point_size = NULL,
+  point_shape = NULL,
+  line_width = NULL,
+  colour = NULL,
+  alpha = NULL
 )
 }
 \arguments{
@@ -52,8 +56,23 @@ Only used when \code{x} is a data frame. Default \code{upp}.}
 \item{y}{unquoted column name for the parameter names in \code{x}. Only
 used when \code{x} is a data frame. Default \code{Parameter}.}
 
-\item{...}{Additional options passed to \code{geom_point} and
-\code{geom_linerange}.}
+\item{point_size}{numeric or \code{NULL}. Size of the points. Default
+\code{NULL} uses the ggplot2 default.}
+
+\item{point_shape}{numeric or \code{NULL}. Shape of the points, using
+standard ggplot2 shape codes. Default \code{NULL} uses the ggplot2
+default.}
+
+\item{line_width}{numeric or \code{NULL}. Width of the interval lines.
+Default \code{NULL} uses the ggplot2 default.}
+
+\item{colour}{character or \code{NULL}. Fixed colour applied to both points
+and lines. For variable-mapped colours add an \code{aes(colour=...)} layer
+after the call. Default \code{NULL} uses the ggplot2 default.}
+
+\item{alpha}{numeric or \code{NULL}. Transparency applied to both points and
+lines, between 0 (invisible) and 1 (opaque). Default \code{NULL} uses the
+ggplot2 default.}
 }
 \description{
 Creates a plot showing the mean and an interval estimate for the posterior
@@ -64,10 +83,17 @@ distributions in a given model or dataset.
   # Standard usage with a R2jags or R2OpenBUGS object
   coefplot(m)
   coefplot(m, low=0.05, upp=0.95, parameter="beta")
+  # Combines R2jags/R2OpenBUGS objects and plots them stacked
+  coefplot(m)$data |> mutate(model="First") |>
+    bind_rows(coefplot(m)$data |> mutate(model="Second")) |>
+    coefplot() + aes(color=model)
 
   # With a tibble with non-standard column names
   rnorm(10000,2,5) |> bmhe::stats(out="tibble") |>
     coefplot(xmin=`2.5\%`, xmax=`97.5\%`)
+
+  # Customise appearance
+  coefplot(m, point_size=3, line_width=1.2, colour="steelblue", alpha=0.7)
 
   # Add extra ggplot layers
   rnorm(10000,2,5) |> bmhe::stats(out="tibble") |>
