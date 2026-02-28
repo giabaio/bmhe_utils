@@ -10,40 +10,69 @@ coefplot(
   upp = 0.975,
   parameter = NULL,
   title = "Coefplot",
-  dodge = NULL,
+  dodge = 0.3,
   xintercept = 0,
+  xmin = low,
+  xmax = upp,
+  y = Parameter,
   ...
 )
 }
 \arguments{
-\item{x}{an object of class `bugs', see \code{BUGS}, or of class
-'jags', see \code{JAGS} for details}
+\item{x}{an object of class \code{bugs}, see \code{BUGS}, or of class
+\code{jags}, see \code{JAGS}, or a data frame or tibble with at least
+columns for means and interval limits.}
 
-\item{low}{the lower quantile to consider (default 2.5 percentile)}
+\item{low}{the lower quantile to consider (default 2.5 percentile). Only
+used when \code{x} is an MCMC object.}
 
-\item{upp}{the upper quantile to consider (default 97.5 percentile)}
+\item{upp}{the upper quantile to consider (default 97.5 percentile). Only
+used when \code{x} is an MCMC object.}
 
 \item{parameter}{a vector of strings with the names of the parameters to be
 included. Defaults to all those in the original model, but can be a
-vector eg \code{c("par1","par2")}}
+vector eg \code{c("par1","par2")}. Only used when \code{x} is an MCMC
+object.}
 
-\item{title}{character. Plot title. Default \code{"Coefplot"}}
+\item{title}{character. Plot title. Default \code{"Coefplot"}.}
 
 \item{dodge}{numeric or \code{NULL}. Width for \code{position_dodge} applied
-to both points and intervals. Use \code{NULL} for no dodging. Default \code{NULL}}
+to both points and intervals. Use \code{NULL} for no dodging. Default
+\code{0.3}.}
 
 \item{xintercept}{numeric or \code{NULL}. Position of the vertical reference
-line. Set to \code{NULL} to suppress it entirely. Default \code{0}}
+line. Set to \code{NULL} to suppress it entirely. Default \code{0}.}
 
-\item{...}{Additional options}
+\item{xmin}{unquoted column name for the lower interval limit in \code{x}.
+Only used when \code{x} is a data frame. Default \code{low}.}
+
+\item{xmax}{unquoted column name for the upper interval limit in \code{x}.
+Only used when \code{x} is a data frame. Default \code{upp}.}
+
+\item{y}{unquoted column name for the parameter names in \code{x}. Only
+used when \code{x} is a data frame. Default \code{Parameter}.}
+
+\item{...}{Additional options passed to \code{geom_point} and
+\code{geom_linerange}.}
 }
 \description{
 Creates a plot showing the mean and an interval estimate for the posterior
-distributions in a given model.
+distributions in a given model or dataset.
 }
 \examples{
 \dontrun{
-coefplot(m)
+  # Standard usage with a R2jags or R2OpenBUGS object
+  coefplot(m)
+  coefplot(m, low=0.05, upp=0.95, parameter="beta")
+
+  # With a tibble with non-standard column names
+  rnorm(10000,2,5) |> bmhe::stats(out="tibble") |>
+    coefplot(xmin=`2.5\%`, xmax=`97.5\%`)
+
+  # Add extra ggplot layers
+  rnorm(10000,2,5) |> bmhe::stats(out="tibble") |>
+    coefplot(xmin=`2.5\%`, xmax=`97.5\%`) +
+    aes(colour=Parameter)
 }
 }
 \seealso{

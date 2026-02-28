@@ -205,24 +205,14 @@ diagplot=function(x,what="Rhat",label=FALSE,...) {
 #' @return A tibble with columns \code{Parameter} (factor, ordered for
 #'   top-to-bottom display), \code{mean}, \code{sd}, \code{low} and \code{upp}.
 #'
-#' @examples
-#' \dontrun{
-#'   # For a R2jags or R2OpenBUGS object, m
-#'   d = make_coefdata(m)
-#'   d = make_coefdata(m, low=0.05, upp=0.95, parameter="beta")
-#'   # Or for a general dataframe, with at least columns 'mean', 'low' and 'upp'
-#'   d = make_coefdata(my_df)
-#' }
-#'
 #' @importFrom dplyr select mutate contains any_of rename everything
 #' @importFrom tibble as_tibble
 #'
-#' @export
-make_coefdata=function(x, low = .025, upp = .975, parameter = NULL) {
+#' @noRd
+make_coefdata=function(x, low=.025, upp=.975, parameter=NULL) {
 
-  # Branch 1: rjags / R2jags / R2OpenBUGS object
   if (inherits(x, "rjags") || (is.list(x) && !is.null(x$BUGSoutput))) {
-    if (inherits(x, "rjags")) x <- x$BUGSoutput
+    if (inherits(x, "rjags")) x=x$BUGSoutput
 
     mat=x$sims.matrix %>% as_tibble() %>%
       { if (any(grepl("deviance", names(x$sims.list)))) select(., -deviance) else . } %>%
@@ -230,38 +220,35 @@ make_coefdata=function(x, low = .025, upp = .975, parameter = NULL) {
 
     out=mat %>%
       apply(2, function(col) c(
-        mean     = mean(col, na.rm = TRUE),
-        sd       = sd(col, na.rm = TRUE),
-        low      = quantile(col, low,  na.rm = TRUE),
-        upp      = quantile(col, upp,  na.rm = TRUE)
+        mean=mean(col, na.rm=TRUE),
+        sd=sd(col, na.rm=TRUE),
+        low=quantile(col, low, na.rm=TRUE),
+        upp=quantile(col, upp, na.rm=TRUE)
       )) %>%
       t() %>%
-      as_tibble(.name_repair = ~ c("mean", "sd", "low", "upp")) %>%
-      mutate(Parameter = colnames(mat))
+      as_tibble(.name_repair=~c("mean", "sd", "low", "upp")) %>%
+      mutate(Parameter=colnames(mat))
 
-    # Branch 2: already a data frame / tibble with at least mean, low, upp
   } else if (is.data.frame(x)) {
 
-    # Accept either literal column names "low"/"upp" or numeric probability
-    # columns named e.g. "2.5%" / "97.5%" (what quantile() produces)
     pct_low=paste0(low * 100, "%")
     pct_upp=paste0(upp * 100, "%")
 
     if (all(c("mean", "low", "upp") %in% names(x))) {
-      out <- x %>% select(any_of(c("Parameter", "mean", "sd", "low", "upp")))
+      out=x %>% select(any_of(c("Parameter", "mean", "sd", "low", "upp")))
     } else if (all(c("mean", pct_low, pct_upp) %in% names(x))) {
       out=x %>%
-        rename(low = all_of(pct_low), upp = all_of(pct_upp)) %>%
+        rename(low=all_of(pct_low), upp=all_of(pct_upp)) %>%
         select(any_of(c("Parameter", "mean", "sd", "low", "upp")))
     } else {
       stop(
-        "Data frame must contain columns 'mean', 'low', 'upp'  ",
+        "Data frame must contain columns 'mean', 'low', 'upp' ",
         "or 'mean', '", pct_low, "', '", pct_upp, "'."
       )
     }
 
     if (!"Parameter" %in% names(out)) {
-      out=out %>% mutate(Parameter = as.character(row_number()))
+      out=out %>% mutate(Parameter=as.character(row_number()))
     }
 
   } else {
@@ -269,7 +256,7 @@ make_coefdata=function(x, low = .025, upp = .975, parameter = NULL) {
   }
 
   out %>%
-    mutate(Parameter = factor(Parameter, levels = rev(unique(Parameter)))) %>%
+    mutate(Parameter=factor(Parameter, levels=rev(unique(Parameter)))) %>%
     select(Parameter, everything())
 }
 
@@ -283,9 +270,8 @@ make_coefdata=function(x, low = .025, upp = .975, parameter = NULL) {
 #' mappings) can be added with \code{+} in the usual way.
 #'
 #' @param data A data frame or tibble with at least columns for the parameter
-#'   names, posterior means, and lower and upper interval limits, as produced
-#'   by \code{make_coefdata}. It can also be a general dataframe or tibble and
-#'   the naming of the variables can be passed on as argument.
+#'   names, posterior means and lower and upper interval limits, as produced
+#'   by \code{make_coefdata}.
 #' @param title Character. Plot title. Default \code{"Coefplot"}.
 #' @param dodge Numeric or \code{NULL}. Width passed to
 #'   \code{ggplot2::position_dodge} and applied to both \code{geom_point} and
@@ -309,31 +295,11 @@ make_coefdata=function(x, low = .025, upp = .975, parameter = NULL) {
 #'
 #' @return A \code{ggplot} object.
 #'
-#' @examples
-#' \dontrun{
-#'   # Basic usage for a R2jags or R2OpenBUGS object, m
-#'   make_coefdata(m) |> make_coefplot()
-#'
-#'   # Suppress reference line and widen intervals
-#'   make_coefdata(m) |> make_coefplot(xintercept=NULL, linewidth=1.2)
-#'
-#'   # Non-standard column names, e.g. from bmhe::stats()
-#'   rnorm(10000,2,5) |> bmhe::stats(out="tibble") |>
-#'     make_coefplot(title="Test", low=`2.5%`, upp=`97.5%`)
-#'
-#'   # Add a group colour mapping after the fact
-#'   make_coefdata(m) |>
-#'     mutate(group=c("a","a","b","b")) |>
-#'     make_coefplot(dodge=0.3, title="My title") +
-#'     aes(colour=group) +
-#'     scale_colour_brewer(palette="Set1")
-#' }
-#'
 #' @importFrom ggplot2 ggplot aes geom_linerange geom_point geom_vline
 #'   theme_bw labs position_dodge position_identity
 #' @importFrom rlang ensym
 #'
-#' @export
+#' @noRd
 make_coefplot=function(data, title="Coefplot", dodge=0.3, xintercept=0,
                        mean=mean, low=low, upp=upp, parameter=Parameter, ...) {
 
@@ -356,35 +322,63 @@ make_coefplot=function(data, title="Coefplot", dodge=0.3, xintercept=0,
 #' Coefplot for the parameters in the model
 #'
 #' Creates a plot showing the mean and an interval estimate for the posterior
-#' distributions in a given model.
+#' distributions in a given model or dataset.
 #'
-#' @param x an object of class `bugs', see \code{BUGS}, or of class
-#' 'jags', see \code{JAGS} for details
-#' @param low the lower quantile to consider (default 2.5 percentile)
-#' @param upp the upper quantile to consider (default 97.5 percentile)
+#' @param x an object of class \code{bugs}, see \code{BUGS}, or of class
+#'   \code{jags}, see \code{JAGS}, or a data frame or tibble with at least
+#'   columns for means and interval limits.
+#' @param low the lower quantile to consider (default 2.5 percentile). Only
+#'   used when \code{x} is an MCMC object.
+#' @param upp the upper quantile to consider (default 97.5 percentile). Only
+#'   used when \code{x} is an MCMC object.
 #' @param parameter a vector of strings with the names of the parameters to be
-#' included. Defaults to all those in the original model, but can be a
-#' vector eg \code{c("par1","par2")}
-#' @param title character. Plot title. Default \code{"Coefplot"}
+#'   included. Defaults to all those in the original model, but can be a
+#'   vector eg \code{c("par1","par2")}. Only used when \code{x} is an MCMC
+#'   object.
+#' @param title character. Plot title. Default \code{"Coefplot"}.
 #' @param dodge numeric or \code{NULL}. Width for \code{position_dodge} applied
-#' to both points and intervals. Use \code{NULL} for no dodging. Default \code{NULL}
+#'   to both points and intervals. Use \code{NULL} for no dodging. Default
+#'   \code{0.3}.
 #' @param xintercept numeric or \code{NULL}. Position of the vertical reference
-#' line. Set to \code{NULL} to suppress it entirely. Default \code{0}
-#' @param ...  Additional options
+#'   line. Set to \code{NULL} to suppress it entirely. Default \code{0}.
+#' @param xmin unquoted column name for the lower interval limit in \code{x}.
+#'   Only used when \code{x} is a data frame. Default \code{low}.
+#' @param xmax unquoted column name for the upper interval limit in \code{x}.
+#'   Only used when \code{x} is a data frame. Default \code{upp}.
+#' @param y unquoted column name for the parameter names in \code{x}. Only
+#'   used when \code{x} is a data frame. Default \code{Parameter}.
+#' @param ... Additional options passed to \code{geom_point} and
+#'   \code{geom_linerange}.
 #' @author Gianluca Baio
 #' @seealso \code{BUGS}, \code{JAGS}
 #' @keywords Coefficient plots
 #' @examples
 #' \dontrun{
-#' coefplot(m)
+#'   # Standard usage with a R2jags or R2OpenBUGS object
+#'   coefplot(m)
+#'   coefplot(m, low=0.05, upp=0.95, parameter="beta")
+#'
+#'   # With a tibble with non-standard column names
+#'   rnorm(10000,2,5) |> bmhe::stats(out="tibble") |>
+#'     coefplot(xmin=`2.5%`, xmax=`97.5%`)
+#'
+#'   # Add extra ggplot layers
+#'   rnorm(10000,2,5) |> bmhe::stats(out="tibble") |>
+#'     coefplot(xmin=`2.5%`, xmax=`97.5%`) +
+#'     aes(colour=Parameter)
 #' }
 #' @export coefplot
-#'
-coefplot=function(x,low=.025,upp=.975,parameter=NULL,title="Coefplot",dodge=NULL,xintercept=0,...) {
-  make_coefdata(x,low=low,upp=upp,parameter=parameter) |>
-    make_coefplot(title=title,...)
-}
+coefplot=function(x, low=.025, upp=.975, parameter=NULL, title="Coefplot", dodge=0.3,
+                  xintercept=0, xmin=low, xmax=upp, y=Parameter, ...) {
 
+  if (inherits(x, c("rjags", "bugs"))) {
+    make_coefdata(x, low=low, upp=upp, parameter=parameter) |>
+      make_coefplot(title=title, dodge=dodge, xintercept=xintercept, ...)
+  } else {
+    make_coefplot(x, title=title, dodge=dodge, xintercept=xintercept,
+                  mean=mean, low={{xmin}}, upp={{xmax}}, parameter={{y}}, ...)
+  }
+}
 
 #' Trial-and-error Beta plot
 #'
