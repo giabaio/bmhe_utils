@@ -1,0 +1,9 @@
+bibentry(
+  bibtype="Book",
+  title="Bayesian Models in Health Technology Assessment",
+  author=person("Gianluca", "Baio"),
+  publisher="Chapman & Hall/CRC",
+  year="2026",
+  isbn="9781041297383",
+  url="https://www.routledge.com/Bayesian-Models-in-Health-Technology-Assessment/Baio/p/book/9781041297383"
+)

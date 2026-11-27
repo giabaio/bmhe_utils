@@ -1,20 +1,20 @@
 Package: bmhe
 Type: Package
-Title: This Package Creates a Set of Functions Useful for Bayesian modelling
+Title: Utility Functions for Bayesian Modelling
 Version: 0.2.0
-Author: Gianluca Baio
 Authors@R: c(
     person("Gianluca", "Baio", , "g.baio@ucl.ac.uk", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0003-4314-2570")))
-Description: A set of utility functions that can be used to post-process BUGS 
-   or JAGS objects as well as other to facilitate various Bayesian modelling 
-   activities (including in HTA).
-Depends: 
-   ggplot2, 
-   dplyr, 
+Description: A set of utility functions that can be used to post-process BUGS
+   or JAGS objects, as well as other functions to facilitate various Bayesian
+   modelling activities, including in health technology assessment, as
+   described in Baio (2026, ISBN:9781041297383).
+Depends:
+   ggplot2,
+   dplyr,
    BCEA,
    R (>= 4.1.0)
-Suggests: 
+Suggests:
    R2OpenBUGS,
    R2jags,
    manipulate,
@@ -24,8 +24,7 @@ Imports:
    rlang,
    tibble
 License: GPL-3
-URL: 
-   https://gianluca.statistica.it/software/bmhe_utils/
+URL: https://gianluca.statistica.it/software/bmhe_utils/
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3

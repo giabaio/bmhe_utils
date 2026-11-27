@@ -1,5 +1,8 @@
 # bmhe 0.2.0
 
+## Nov 2026
+* Updates DESCRIPTION and adds citation
+
 ## Feb 2026
 * Increase version.
 
